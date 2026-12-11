@@ -15,9 +15,6 @@
 
 using enum DAP_log::log_level;
 
-std::function<void(bool)> DAP_Protocol::connected_cb;
-std::function<void(bool)> DAP_Protocol::running_cb;
-
 DAP_Protocol::DAP_Protocol(DAP_hw_interface & hw) : _hw(hw) {
     DAP_LOG(LOG_DEBUG, "DAP_Protocol()");
 

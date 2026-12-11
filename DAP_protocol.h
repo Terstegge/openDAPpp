@@ -19,6 +19,10 @@
 #include <array>
 #include <functional>
 
+#ifndef DAP_QUEUE_BUFFER_SIZE
+#define DAP_QUEUE_BUFFER_SIZE (DAP_MAX_PACKET_COUNT * DAP_MAX_PACKET_SIZE)
+#endif
+
 class DAP_Protocol {
 public:
 
@@ -41,8 +45,8 @@ public:
 
     // Callback methods for reporting changes in
     // the connected and running states
-    static std::function<void(bool)> connected_cb;
-    static std::function<void(bool)> running_cb;
+    std::function<void(bool)> connected_cb;
+    std::function<void(bool)> running_cb;
 
 private:
 
@@ -139,7 +143,7 @@ private:
     uint16_t        _response_size_max {0};
     uint16_t        _response_index {0};
 
-    std::array<uint8_t, 1024> _queue {0};
+    std::array<uint8_t, DAP_QUEUE_BUFFER_SIZE> _queue {0};
     size_t          _queue_index {0};
 
     port_t          _port {PORT_DEFAULT};
