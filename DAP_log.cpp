@@ -16,60 +16,57 @@ DAP_log DAP_log::inst;
 
 void DAP_log::print(const char *file, int line, log_level l, const char *fmt, ...) {
     char *buffer = _buffer;
+    char *end    = _buffer + MAX_LINE_LENGTH - 1;
     const char *p;
     // Check the level..
     if (l > DAP_log::_level) return;
     // Add level string
-    strcpy(buffer, _level_str[l]);
-    buffer += strlen(buffer);
+    int n = snprintf(buffer, end - buffer, "%s", _level_str[l]);
+    if (n > 0) buffer += (n < end - buffer) ? n : (end - buffer);
     // Add user message
     va_list args;
     va_start(args, fmt);
-    for (p = fmt; *p; ++p) {
+    for (p = fmt; *p && buffer < end; ++p) {
         if (*p != '%') {
-            strncat(buffer, p, 1);
+            *buffer++ = *p;
         } else {
             switch (*++p) {
                 /* string */
                 case 's': {
-                    strcpy(buffer, "\"");
-                    strcat(buffer, va_arg(args, char *));
-                    strcat(buffer, "\"");
+                    n = snprintf(buffer, end - buffer, "\"%s\"", va_arg(args, char *));
                     break;
                 }
                 // integer base 10
                 case 'd': {
-                    itoa(va_arg(args, int), buffer, 10);
+                    n = snprintf(buffer, end - buffer, "%d", va_arg(args, int));
                     break;
                 }
                 // integer base 16
                 case 'x': {
-                    itoa(va_arg(args, int), buffer, 16);
+                    n = snprintf(buffer, end - buffer, "%x", va_arg(args, int));
                     break;
                 }
                 // boolean
                 case 'b': {
-                    if(va_arg(args, int)) {
-                        strcpy(buffer, "true");
-                    } else {
-                        strcpy(buffer, "false");
-                    }
+                    n = snprintf(buffer, end - buffer, "%s", va_arg(args, int) ? "true" : "false");
                     break;
                 }
-                default:
-                    strncat(buffer, p, 1);
+                default: {
+                    *buffer++ = *p;
+                    n = 0;
+                    break;
+                }
             }
+            if (n > 0) buffer += (n < end - buffer) ? n : (end - buffer);
         }
-        buffer += strlen(buffer);
     }
-    va_end  (args);
+    va_end(args);
     // Add line and filename
-    strcat(buffer, " (");
-    strcat(buffer, file);
-    strcat(buffer, ":");
-    buffer += strlen(buffer);
-    itoa(line, buffer, 10);
-    strcat(buffer, ")");
+    if (buffer < end) {
+        n = snprintf(buffer, end - buffer, " (%s:%d)", file, line);
+        if (n > 0) buffer += (n < end - buffer) ? n : (end - buffer);
+    }
+    *buffer = '\0';
     // Finally print message
     puts(_buffer);
 }

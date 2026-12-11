@@ -241,8 +241,8 @@ static_assert(sizeof(swd_header_t) == 1);
 // Struct for a single USB Packet
 // including the data size.
 struct usb_buf_t {
-    uint8_t len {0};
-    uint8_t data[USB_DEFAULT_PAKET_SIZE] {0};
+    uint16_t len {0};
+    uint8_t data[DAP_MAX_PACKET_SIZE] {0};
 };
 
 // Return type reporting consumed size and the

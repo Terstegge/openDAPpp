@@ -76,6 +76,14 @@ ret_t DAP_Protocol::process_request(usb_buf_t & request,
                                     usb_buf_t & response) {
     DAP_LOG(LOG_DEBUG, "process_request()");
 
+    if (request.len == 0) {
+        response.len = 0;
+        return {
+            .request_consumed = 0,
+            .response_size    = 0
+        };
+    }
+
     // Initialize buffers
     _request        = request.data;
     _request_size   = request.len;
@@ -94,6 +102,7 @@ ret_t DAP_Protocol::process_request(usb_buf_t & request,
     // Check for queued requests which we have to process NOW!
     if ((cmd != CMD_QUEUE_COMMANDS) && (_queue_index != 0)) {
         _request = _queue.data();
+        _request_size = _queue_index;
         while (_request_index < _queue_index) {
             uint8_t queue = queue_get_byte();
             assert(queue == CMD_QUEUE_COMMANDS);
@@ -103,6 +112,7 @@ ret_t DAP_Protocol::process_request(usb_buf_t & request,
         // Reset queue and continue with current request..
         _queue_index = 0;
         _request = request.data;
+        _request_size = request.len;
         _request_index = 0;
         cmd = _request[_request_index];
     }
@@ -274,6 +284,7 @@ void DAP_Protocol::cmd_host_status() {
 void DAP_Protocol::cmd_connect() {
     DAP_LOG(LOG_DEBUG, "cmd_connect()");
 
+    _queue_index = 0;
     int port_req = request_get_byte();
     switch(port_req) {
         case PORT_DEFAULT:
@@ -297,6 +308,7 @@ void DAP_Protocol::cmd_connect() {
 void DAP_Protocol::cmd_disconnect() {
     DAP_LOG(LOG_DEBUG, "cmd_disconnect()");
 
+    _queue_index = 0;
     _hw.disconnect();
     _port = PORT_DEFAULT;
     response_add_byte(STATUS_OK);
@@ -811,8 +823,8 @@ void DAP_Protocol::cmd_uart_status() {
 /////////////////
 
 uint8_t DAP_Protocol::request_get_byte() {
+    assert(_request_index < _request_size);
     return _request[_request_index++];
-    assert(_request_index <= _request_size);
 }
 
 uint16_t DAP_Protocol::request_get_short() {
@@ -877,8 +889,8 @@ void DAP_Protocol::queue_add_byte(uint8_t value) {
 }
 
 uint8_t DAP_Protocol::queue_get_byte() {
-    return _queue[_queue_index++];
-    assert(_queue_index <= _queue.size());
+    assert(_request_index < _queue_index);
+    return _queue[_request_index++];
 }
 
 bool DAP_Protocol::select_device(int index) {
